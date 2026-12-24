@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#10131d">
+    <meta name="description" content="A small web security challenge from CipherForge.">
+    <title>Source Leak | CipherForge CTF</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: #10131d;
+        color: #f4f5fa;
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+        --muted: #a0a5b8;
+        --accent: #8b7cff;
+        --panel: #191d2a;
+        --line: #2a3041;
+      }
+
+      * { box-sizing: border-box; }
+
+      body {
+        min-width: 320px;
+        min-height: 100vh;
+        margin: 0;
+        background:
+          radial-gradient(ellipse at 12% 0%, #29224b 0, transparent 34rem),
+          #10131d;
+      }
+
+      a { color: inherit; text-decoration: none; }
+
+      .shell { width: min(100% - 40px, 1080px); margin: 0 auto; }
+
+      header {
+        height: 76px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        border-bottom: 1px solid rgb(255 255 255 / 8%);
+      }
+
+      .brand { display: inline-flex; align-items: center; gap: 11px; font-weight: 750; letter-spacing: -.03em; }
+      .brand-mark {
+        display: grid;
+        width: 34px;
+        height: 34px;
+        place-items: center;
+        border: 1px solid #a79bff;
+        border-radius: 10px;
+        color: #c7bfff;
+        font-size: 17px;
+      }
+      nav { display: flex; gap: 26px; color: var(--muted); font-size: 14px; }
+      nav a:hover { color: #fff; }
+
+      main { padding: 64px 0 80px; }
+      .eyebrow { color: #b6adff; font-size: 12px; font-weight: 750; letter-spacing: .14em; text-transform: uppercase; }
+      h1 { margin: 12px 0 10px; font-size: clamp(36px, 7vw, 58px); letter-spacing: -.055em; line-height: 1.04; }
+      .intro { max-width: 620px; margin: 0; color: var(--muted); font-size: 17px; line-height: 1.7; }
+      .layout { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(250px, .8fr); gap: 22px; margin-top: 42px; }
+      .card { border: 1px solid var(--line); border-radius: 16px; background: rgb(25 29 42 / 90%); }
+      .challenge { padding: clamp(22px, 5vw, 34px); }
+      .card-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+      .tag { padding: 7px 10px; border: 1px solid #3a345f; border-radius: 999px; color: #c7bfff; font-size: 12px; font-weight: 700; }
+      .difficulty { color: #c9ccda; font-size: 13px; }
+      h2 { margin: 25px 0 9px; font-size: 25px; letter-spacing: -.03em; }
+      .challenge p { color: var(--muted); line-height: 1.65; }
+      .callout { margin: 22px 0; padding: 15px 17px; border-left: 3px solid var(--accent); border-radius: 4px 9px 9px 4px; background: #222238; color: #dbd7ff; line-height: 1.55; }
+      form { display: flex; gap: 10px; margin-top: 25px; }
+      input {
+        min-width: 0;
+        flex: 1;
+        padding: 13px 14px;
+        border: 1px solid #383e51;
+        border-radius: 9px;
+        outline: none;
+        background: #111520;
+        color: #fff;
+        font: inherit;
+      }
+      input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgb(139 124 255 / 18%); }
+      button {
+        padding: 0 18px;
+        border: 0;
+        border-radius: 9px;
+        background: var(--accent);
+        color: #fff;
+        cursor: pointer;
+        font: inherit;
+        font-size: 14px;
+        font-weight: 700;
+      }
+      button:hover { background: #7868ed; }
+      .feedback { min-height: 24px; margin: 12px 0 0 !important; font-size: 14px; }
+      .feedback[data-state="success"] { color: #83e2b2; }
+      .feedback[data-state="error"] { color: #ff9eae; }
+      aside { padding: 25px; }
+      aside h2 { margin: 0 0 18px; font-size: 17px; }
+      .stat { display: flex; justify-content: space-between; gap: 12px; padding: 14px 0; border-top: 1px solid var(--line); font-size: 14px; }
+      .stat span:first-child { color: var(--muted); }
+      .stat strong { font-weight: 650; }
+      .tip { margin-top: 22px; padding: 15px; border: 1px solid var(--line); border-radius: 10px; color: var(--muted); font-size: 13px; line-height: 1.6; }
+      footer { padding: 20px 0; border-top: 1px solid rgb(255 255 255 / 8%); color: #777e94; font-size: 13px; }
+
+      @media (max-width: 680px) {
+        .shell { width: min(100% - 28px, 1080px); }
+        header { height: 66px; }
+        nav { gap: 15px; font-size: 13px; }
+        main { padding-top: 46px; }
+        .layout { grid-template-columns: 1fr; margin-top: 30px; }
+        form { flex-direction: column; }
+        button { min-height: 46px; }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="shell">
+      <a class="brand" href="#" aria-label="CipherForge home">
+        <span class="brand-mark" aria-hidden="true">⌘</span>
+        <span>CipherForge <span style="color:#a79bff">CTF</span></span>
+      </a>
+      <nav aria-label="Main navigation">
+        <a href="#challenge">Challenge</a>
+        <a href="#rules">How to play</a>
+      </nav>
+    </header>
+
+    <main class="shell">
+      <div class="eyebrow">Web · Challenge 01</div>
+      <h1>Find what was<br>left behind.</h1>
+      <p class="intro">Every page tells a story. Sometimes the most interesting parts aren’t meant to be seen. Can you uncover the hidden flag?</p>
+
+      <div class="layout">
+        <section class="card challenge" id="challenge" aria-labelledby="challenge-title">
+          <div class="card-top">
+            <span class="tag">WEB-001</span>
+            <span class="difficulty">◈ &nbsp;Beginner</span>
+          </div>
+          <h2 id="challenge-title">Source Leak</h2>
+          <p>A developer left a secret behind while building this page. Inspect the website carefully and submit the flag when you find it.</p>
+          <div class="callout">Flags use the format <code>flag{...}</code>. They are case-sensitive.</div>
+          <form id="flag-form">
+            <label for="flag-input" class="visually-hidden">Enter flag</label>
+            <input id="flag-input" name="flag" type="text" placeholder="flag{...}" autocomplete="off" spellcheck="false" required>
+            <button type="submit">Submit flag</button>
+          </form>
+          <p class="feedback" id="feedback" role="status" aria-live="polite"></p>
+          <span hidden id="challenge-data" data-flag="flag{view_source_find_the_secret}"></span>
+        </section>
+
+        <aside class="card" id="rules" aria-labelledby="details-title">
+          <h2 id="details-title">Challenge details</h2>
+          <div class="stat"><span>Category</span><strong>Web</strong></div>
+          <div class="stat"><span>Difficulty</span><strong>Beginner</strong></div>
+          <div class="stat"><span>Points</span><strong>100</strong></div>
+          <div class="stat"><span>Status</span><strong id="solve-status">Unsolved</strong></div>
+          <div class="tip"><strong>How to play</strong><br>Explore the page, find the flag, then enter it above. No account needed—just curiosity.</div>
+        </aside>
+      </div>
+    </main>
+
+    <footer><div class="shell">CipherForge CTF · Learn by looking closer.</div></footer>
+    <script>
+      const form = document.querySelector("#flag-form");
+      const input = document.querySelector("#flag-input");
+      const feedback = document.querySelector("#feedback");
+      const status = document.querySelector("#solve-status");
+      const expectedFlag = document.querySelector("#challenge-data").dataset.flag;
+
+      form.addEventListener("submit", (event) => {
+        event.preventDefault();
+        if (input.value.trim() === expectedFlag) {
+          feedback.textContent = "Correct! Challenge solved.";
+          feedback.dataset.state = "success";
+          status.textContent = "Solved";
+        } else {
+          feedback.textContent = "Not quite. Keep exploring the page.";
+          feedback.dataset.state = "error";
+          status.textContent = "Unsolved";
+        }
+      });
+    </script>
+    <style>
+      .visually-hidden {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+      }
+    </style>
+  </body>
+</html>
