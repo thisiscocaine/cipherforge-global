@@ -1,0 +1,17 @@
+source 'https://rubygems.org'
+ruby '>= 3.2.0'
+gem 'rails', '~> 8.0'
+gem 'mysql2', '~> 0.5'
+gem 'puma', '~> 6.5'
+gem 'graphql', '~> 2.5'
+gem 'jwt', '~> 2.10'
+gem 'webauthn', '~> 3.5'
+gem 'rack-cors', '~> 2.0'
+gem 'aws-sdk-secretsmanager', '~> 1'
+gem 'aws-sdk-s3', '~> 1'
+gem 'aws-sdk-cognitoidentityprovider', '~> 1'
+gem 'bootsnap', require: false
+
+group :development, :test do
+  gem 'rspec-rails', '~> 7.1'
+end
