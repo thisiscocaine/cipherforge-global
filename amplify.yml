@@ -1,16 +1,21 @@
 version: 1
+
 frontend:
   phases:
     preBuild:
       commands:
-        - cd web && npm install --no-audit --no-fund
+        - npm install --prefix web --no-audit --no-fund
+
     build:
       commands:
-        - cd web && npm run build
+        - npm run build --prefix web
+
   artifacts:
     baseDirectory: web/dist
     files:
       - '**/*'
+
   cache:
     paths:
       - web/node_modules/**/*
+      - ~/.npm/**/*
